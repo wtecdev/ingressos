@@ -19,6 +19,12 @@
 <div id="pronto" hidden></div>
 <div id="app"><div class="load"><div class="spin"></div>Carregando…</div></div>
 
+<div class="modal" id="mIr"><div class="box" style="text-align:center">
+  <div class="spin"></div>
+  <h3>Abrindo o pagamento…</h3>
+  <p style="color:var(--mute);margin:0 0 6px">Se pagar no <b style="color:var(--ink)">Pix</b>, depois de pagar no app do banco volte para a tela do Mercado Pago e toque em <b style="color:var(--ink)">Voltar</b> para receber seu ingresso.</p>
+  <p style="color:var(--mute);margin:0;font-size:14px">Se esquecer, é só abrir este link de novo.</p>
+</div></div>
 <div class="modal" id="mMeus"><div class="box">
   <h3>Meus ingressos</h3>
   <div class="lista" id="lMeus"></div>
@@ -138,7 +144,8 @@ async function comprar() {
   try {
     const r = await fnc('criar-pagamento', { festa_id: festa.id, nome: c.nome, telefone: c.telefone, quantidade: qtd });
     lembrarPedido(r.pedido_id, festa.nome);
-    location.href = r.url;
+    $('#mIr').classList.add('on');
+    setTimeout(() => { location.href = r.url; }, 3200);
   } catch (e) {
     erro(e.message); comprando = false; b.disabled = false; b.textContent = 'Comprar';
   }
