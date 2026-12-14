@@ -74,10 +74,16 @@ function mostra(p) {
         <div class="who"><small>${esc(p.lote)}</small><b>${esc(i.nome)}</b></div>
       </div>`).join('')}
       <div class="acts">
-        <button class="btn dark" id="bPrint">Imprimir ou salvar em PDF</button>
+        <a class="btn" id="bZap" target="_blank" rel="noopener" style="background:#1fa855">Mandar para o meu WhatsApp</a>
+        <button class="btn dark" id="bImg">Salvar ingresso como imagem</button>
+        <button class="btn ghost" id="bPrint">Imprimir ou salvar em PDF</button>
         <button class="btn ghost" id="bCopy">Copiar link do convite</button>
       </div>`;
     $('#bPrint').onclick = () => window.print();
+    const eu = LS.get('cliente', null), fone = eu && eu.telefone ? '55' + tel.limpa(eu.telefone) : '';
+    const txt = `Meu ingresso para ${f.nome}${f.inicio ? ', ' + fmt.dia(f.inicio) + ' às ' + fmt.hora(f.inicio) : ''}. Mostrar o QR Code na portaria:\n${location.href}`;
+    $('#bZap').href = 'https://wa.me/' + fone + '?text=' + encodeURIComponent(txt);
+    $('#bImg').onclick = () => salvarImagens(p);
     $('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('#bCopy').textContent = 'Link copiado'; } catch (e) { prompt('Copie o link:', location.href); } };
     return true;
   }
@@ -90,6 +96,46 @@ function mostra(p) {
     <p>Se você pagou por Pix, a confirmação leva alguns segundos. Pode deixar esta página aberta.</p></div>
     <p class="dica" style="margin-top:10px">${esc(f.nome)} · ${p.quantidade} ${p.quantidade > 1 ? 'ingressos' : 'ingresso'} · ${brl(p.valor_total)}</p>`;
   return false;
+}
+
+// desenha cada ingresso numa imagem e baixa no celular
+function carregaImg(src) { return new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+function quebra(ctx, t, max) { const ps = String(t).split(' '), ls = []; let l = ''; ps.forEach(w => { const n = l ? l + ' ' + w : w; if (ctx.measureText(n).width > max && l) { ls.push(l); l = w; } else l = n; }); if (l) ls.push(l); return ls; }
+async function salvarImagens(p) {
+  const f = p.festa, W = 1080, H = 1640;
+  const cfg = f.imagem_url ? imgCfg(f.imagem_url) : null;
+  const capa = cfg ? await carregaImg(cfg.src) : null;
+  for (let n = 0; n < p.ingressos.length; n++) {
+    const ing = p.ingressos[n];
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    x.fillStyle = '#f5f5f7'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#fff'; x.beginPath(); x.roundRect(40, 40, W - 80, H - 80, 40); x.fill();
+    x.save(); x.beginPath(); x.roundRect(40, 40, W - 80, 450, [40, 40, 0, 0]); x.clip();
+    if (capa) { const k = Math.max((W - 80) / capa.width, 450 / capa.height), w = capa.width * k, h = capa.height * k; x.drawImage(capa, 40 + ((W - 80) - w) / 2, 40 + (450 - h) * ((cfg.m === 'preencher' ? cfg.y : 0) / 100), w, h); }
+    else { const g = x.createLinearGradient(40, 40, W - 40, 490); g.addColorStop(0, '#1c1c24'); g.addColorStop(1, '#e3242b'); x.fillStyle = g; x.fillRect(40, 40, W - 80, 450); }
+    x.restore();
+    x.fillStyle = '#16161d'; x.font = '800 54px -apple-system,Segoe UI,Roboto,Arial,sans-serif'; let y = 570;
+    quebra(x, f.nome, W - 200).slice(0, 2).forEach(l => { x.fillText(l, 90, y); y += 62; });
+    x.fillStyle = '#6c6c78'; x.font = '500 34px -apple-system,Segoe UI,Roboto,Arial,sans-serif';
+    x.fillText([f.inicio ? fmt.dia(f.inicio) + ' · ' + fmt.hora(f.inicio) : '', f.local].filter(Boolean).join(' · '), 90, y + 6);
+    x.strokeStyle = '#e6e6ec'; x.setLineDash([16, 12]); x.lineWidth = 4; x.beginPath(); x.moveTo(90, y + 50); x.lineTo(W - 90, y + 50); x.stroke(); x.setLineDash([]);
+    const q = qrcode(0, 'M'); q.addData(ing.codigo); q.make();
+    const qi = await carregaImg(q.createDataURL(16, 2)); const qs = 600;
+    x.imageSmoothingEnabled = false; if (qi) x.drawImage(qi, (W - qs) / 2, y + 90, qs, qs);
+    x.fillStyle = '#16161d'; x.textAlign = 'center'; x.font = '700 44px ui-monospace,Menlo,Consolas,monospace';
+    x.fillText(ing.codigo.split('').join(' '), W / 2, y + 90 + qs + 70);
+    x.fillStyle = '#6c6c78'; x.font = '700 28px -apple-system,Segoe UI,Roboto,Arial,sans-serif'; x.fillText(String(p.lote).toUpperCase(), W / 2, y + 90 + qs + 130);
+    x.fillStyle = '#16161d'; x.font = '800 42px -apple-system,Segoe UI,Roboto,Arial,sans-serif'; x.fillText(ing.nome, W / 2, y + 90 + qs + 185);
+    x.fillStyle = '#9a9aa6'; x.font = '500 26px -apple-system,Segoe UI,Roboto,Arial,sans-serif'; x.fillText('WTEC Ingressos', W / 2, H - 80);
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    const nome = 'ingresso-' + (f.slug || 'festa') + (p.ingressos.length > 1 ? '-' + (n + 1) : '') + '.png';
+    const file = new File([blob], nome, { type: 'image/png' });
+    if (n === 0 && navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      try { await navigator.share({ files: p.ingressos.length === 1 ? [file] : [file], title: 'Ingresso' }); if (p.ingressos.length === 1) return; } catch (e) {}
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+    await new Promise(r => setTimeout(r, 400));
+  }
 }
 
 async function ciclo() {

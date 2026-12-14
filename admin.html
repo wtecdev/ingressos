@@ -269,9 +269,10 @@ async function vendas() {
   $('#vF').onchange = e => { sessionStorage.setItem('ing_vf', e.target.value); vendas(); };
   try {
     const ps = await rpc('admin_pedidos', { p_pin: PIN, p_festa: f.id });
-    $('#vT').innerHTML = ps.length ? `<table><thead><tr><th>Nome</th><th>Lote</th><th>Qtd</th><th>Valor</th><th>Pagamento</th></tr></thead><tbody>${ps.map(p => `
+    $('#vT').innerHTML = ps.length ? `<table><thead><tr><th>Nome</th><th>Lote</th><th>Qtd</th><th>Valor</th><th>Pagamento</th><th></th></tr></thead><tbody>${ps.map(p => `
       <tr><td><b>${esc(p.nome)}</b><br><span style="color:var(--mute)">${esc(tel.mostra(p.telefone))}</span></td><td>${esc(p.lote)}</td><td class="n">${p.quantidade}</td><td class="n">${brl(p.valor)}</td>
-      <td>${p.status === 'pago' ? esc(p.metodo) + '<br><span style="color:var(--mute)">' + esc(fmt.diaHora(p.pago_em)) + '</span>' : `<span class="st">${p.status === 'pendente' ? 'Aguardando' : 'Não pago'}</span>`}</td></tr>`).join('')}</tbody></table>`
+      <td>${p.status === 'pago' ? esc(p.metodo) + '<br><span style="color:var(--mute)">' + esc(fmt.diaHora(p.pago_em)) + '</span>' : `<span class="st">${p.status === 'pendente' ? 'Aguardando' : 'Não pago'}</span>`}</td>
+      <td>${p.status === 'pago' && p.telefone ? `<a class="pill" style="background:#1fa855;color:#fff;border-color:#1fa855" target="_blank" rel="noopener" href="https://wa.me/55${esc(tel.limpa(p.telefone))}?text=${encodeURIComponent('Oi ' + p.nome.split(' ')[0] + ', aqui está seu ingresso para ' + f.nome + '. Mostre o QR Code na portaria:\n' + location.href.replace(/admin\.html.*$/, '') + 'convite.html?p=' + p.id)}">WhatsApp</a>` : ''}</td></tr>`).join('')}</tbody></table>`
       : '<p class="vazio-txt">Nenhuma venda online ainda.</p>';
   } catch (e) { $('#vT').innerHTML = '<p class="vazio-txt">Não consegui carregar.</p>'; }
 }
