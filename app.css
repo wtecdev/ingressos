@@ -134,3 +134,10 @@ footer b{color:var(--ink)}
 .banner.retrato:before{content:"";position:absolute;inset:-30px;background:var(--bg-img) center/cover no-repeat;filter:blur(28px) brightness(.55)}
 .banner.retrato img{position:relative;width:auto;max-width:100%;height:auto;max-height:min(720px,88vh);object-fit:contain}
 .ev .banner img,.tk .banner img{object-position:center 12%}
+
+.formas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 14px}
+.forma{display:block;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer}
+.forma b{display:block;font-size:16px}
+.forma span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.forma.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(22,22,29,.08)}
+.forma.on b:before{content:"● ";color:var(--acc)}

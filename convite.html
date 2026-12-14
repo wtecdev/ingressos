@@ -32,6 +32,19 @@
 .tk .who b{font-size:18px}
 .dica{font-size:14px;color:var(--mute);text-align:center;margin:0 0 16px}
 .acts{display:grid;gap:10px;margin-top:6px}
+.pix{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);padding:22px 20px;text-align:center}
+.pix h1{font-size:24px;margin:0}
+.pix .val{font-size:30px;font-weight:800;margin:6px 0 2px;letter-spacing:-.5px}
+.pix .sub{color:var(--mute);font-size:14px;margin:0 0 16px}
+.pix .qrp{display:grid;place-items:center;margin:16px 0 4px}
+.pix .qrp svg{width:220px;height:220px}
+.pix .cp{font:12px/1.35 ui-monospace,Menlo,monospace;color:var(--mute);word-break:break-all;background:#f5f5f7;border-radius:10px;padding:10px;margin:8px 0 0;max-height:62px;overflow:hidden}
+.passos{list-style:none;margin:18px 0 0;padding:0;text-align:left;display:grid;gap:10px}
+.passos li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.passos li i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font:700 13px/24px system-ui;text-align:center;font-style:normal}
+.espera{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 0;padding:12px;border-radius:12px;background:#fff7e0;color:#7a5a00;font-weight:700;font-size:14px}
+.espera .spin{width:18px;height:18px;border-width:2.5px;margin:0}
+.btn.pixcopy{background:#00a37a}
 @media print{.top,.acts,.dica,footer{display:none!important}body{background:#fff}.tk{box-shadow:none}.cv{padding:0}}
 </style>
 </head>
@@ -95,11 +108,58 @@ function mostra(p) {
       <a class="btn" href="./?f=${encodeURIComponent(f.slug)}">Tentar de novo</a>`;
     return true;
   }
-  $('#app').innerHTML = `<div class="status"><div class="spin"></div><h1>${emAba ? 'Aguardando o pagamento' : 'Confirmando o pagamento'}</h1>
-    <p>${emAba ? 'O Mercado Pago abriu em outra aba. Pague por lá e volte para esta aba: o seu ingresso aparece aqui sozinho, e também vai para o seu e-mail.' : 'Se você pagou por Pix, a confirmação leva alguns segundos. Pode deixar esta página aberta.'}</p></div>
+  if (p.pix) {
+    if (!$('#pixBox')) {
+      $('#app').innerHTML = `<div class="pix" id="pixBox">
+        <h1>Pague com Pix</h1>
+        <div class="val">${brl(p.valor_total)}</div>
+        <p class="sub">${esc(f.nome)} · ${p.quantidade} ${p.quantidade > 1 ? 'ingressos' : 'ingresso'}</p>
+        <button class="btn pixcopy" id="bPix">Copiar código Pix</button>
+        <div class="cp" id="pixTxt"></div>
+        <ol class="passos">
+          <li><i>1</i><span>Toque em <b>Copiar código Pix</b>.</span></li>
+          <li><i>2</i><span>No app do seu banco, escolha <b>Pix Copia e Cola</b> e cole o código.</span></li>
+          <li><i>3</i><span>Pagou? <b>Volte para esta página</b>. O ingresso aparece aqui sozinho.</span></li>
+        </ol>
+        <div class="qrp" id="pixQr"></div>
+        <p class="sub" style="margin:0">Ou escaneie o QR Code com o app do banco, se estiver em outro aparelho.</p>
+        <div class="espera"><div class="spin"></div><span id="pixTempo">Aguardando o pagamento</span></div>
+      </div>
+      <p class="dica" style="margin-top:14px">Pode sair para o app do banco sem medo: se fechar esta página, abra o link de novo em <b>Meus ingressos</b>.</p>`;
+      $('#pixTxt').textContent = p.pix;
+      $('#pixQr').innerHTML = qrSvg(p.pix);
+      $('#bPix').onclick = async () => {
+        let ok = false;
+        try { await navigator.clipboard.writeText(p.pix); ok = true; } catch (e) {
+          const t = document.createElement('textarea'); t.value = p.pix; document.body.appendChild(t); t.select();
+          try { ok = document.execCommand('copy'); } catch (x) {} t.remove();
+        }
+        if (ok) { $('#bPix').textContent = 'Código copiado. Agora cole no app do banco'; setTimeout(() => { const b = $('#bPix'); if (b) b.textContent = 'Copiar código Pix'; }, 6000); }
+        else prompt('Copie o código Pix:', p.pix);
+      };
+    }
+    lembrarPedido(p.id, f.nome);
+    pixFim = p.pix_expira ? new Date(p.pix_expira).getTime() : 0;
+    relogio();
+    return false;
+  }
+  if (p.pix_expira && new Date(p.pix_expira).getTime() < Date.now() + 1000) {
+    $('#app').innerHTML = `<div class="status bad"><div class="big">!</div><h1>O Pix expirou</h1><p>O código vale por 30 minutos e não foi pago. Nenhum valor foi cobrado. Se você já pagou, fale no <a href="https://wa.me/5567999426955" target="_blank" rel="noopener" style="color:#1fa855;font-weight:700">WhatsApp</a>.</p></div>
+      <a class="btn" href="./?f=${encodeURIComponent(f.slug)}">Gerar um novo Pix</a>`;
+    return false;
+  }
+  $('#app').innerHTML = `<div class="status"><div class="spin"></div><h1>Confirmando o pagamento</h1>
+    <p>Isso leva alguns segundos. Pode deixar esta página aberta.</p></div>
     <p class="dica" style="margin-top:10px">${esc(f.nome)} · ${p.quantidade} ${p.quantidade > 1 ? 'ingressos' : 'ingresso'} · ${brl(p.valor_total)}</p>`;
   return false;
 }
+let pixFim = 0;
+function relogio() {
+  const el = $('#pixTempo'); if (!el || !pixFim) return;
+  const s = Math.max(0, Math.round((pixFim - Date.now()) / 1000));
+  el.textContent = 'Aguardando o pagamento · vale por ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+setInterval(relogio, 1000);
 
 // desenha cada ingresso numa imagem e baixa no celular
 function carregaImg(src) { return new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
@@ -141,15 +201,19 @@ async function salvarImagens(p) {
   }
 }
 
-async function ciclo() {
+let timer = null, pago = false;
+async function ciclo(agora) {
+  clearTimeout(timer);
   try {
-    if (Date.now() - ultimoVerif > 9000) { ultimoVerif = Date.now(); fnc('mp-webhook', { verificar: id }).catch(() => {}); }
+    if (agora || Date.now() - ultimoVerif > 6000) { ultimoVerif = Date.now(); fnc('mp-webhook', { verificar: id }).catch(() => {}); }
     const p = await rpc('loja_pedido', { p_id: id });
     if (!p) { $('#app').innerHTML = '<div class="status bad"><div class="big">?</div><h1>Pedido não encontrado</h1><p>Confira o link que você recebeu.</p></div>'; return; }
-    if (mostra(p)) return;
+    if (mostra(p)) { if (!pago) { pago = true; try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {} scrollTo(0, 0); } return; }
   } catch (e) {}
-  if (++tentativas < 200) setTimeout(ciclo, 3500);
+  if (++tentativas < 700) timer = setTimeout(ciclo, 3000);
 }
+// quem volta do app do banco: confere na hora
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !pago && /^[0-9a-f-]{36}$/i.test(id)) { ciclo(true); setTimeout(() => ciclo(true), 2500); } });
 if (!/^[0-9a-f-]{36}$/i.test(id)) $('#app').innerHTML = '<div class="status bad"><div class="big">?</div><h1>Link inválido</h1></div>';
 else ciclo();
 </script>

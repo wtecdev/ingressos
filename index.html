@@ -21,9 +21,8 @@
 
 <div class="modal" id="mIr"><div class="box" style="text-align:center">
   <div class="spin"></div>
-  <h3>Abrindo o pagamento…</h3>
-  <p style="color:var(--mute);margin:0 0 6px">Se pagar no <b style="color:var(--ink)">Pix</b>, depois de pagar no app do banco volte para a tela do Mercado Pago e toque em <b style="color:var(--ink)">Voltar</b> para receber seu ingresso.</p>
-  <p style="color:var(--mute);margin:0;font-size:14px">Se esquecer, é só abrir este link de novo.</p>
+  <h3>Abrindo o pagamento com cartão…</h3>
+  <p style="color:var(--mute);margin:0">Depois de pagar, o Mercado Pago volta sozinho para o seu convite.</p>
 </div></div>
 <div class="modal" id="mMeus"><div class="box">
   <h3>Meus ingressos</h3>
@@ -47,7 +46,7 @@ const IC = {
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>'
 };
-let festas = [], festa = null, qtd = 1, comprando = false;
+let festas = [], festa = null, qtd = 1, comprando = false, forma = LS.get('forma', 'pix') === 'cartao' ? 'cartao' : 'pix';
 const nomePadrao = (s, fim) => { let v = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' '); return fim ? v.trim() : v.replace(/^ /, ''); };
 const eu = () => LS.get('cliente', null) || { nome: '', telefone: '', email: '' };
 function guardar(c) { LS.set('cliente', { nome: c.nome, telefone: c.telefone, email: c.email || '' }); }
@@ -119,8 +118,12 @@ function compra(f) {
     <label class="field"><span>E-mail, para receber o ingresso</span><input id="iMail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="voce@email.com" value="${esc(c.email || '')}"></label>
     ${qtd > 1 ? `<p style="font-size:13px;color:var(--mute);margin:2px 0 0">Você recebe ${qtd} convites, cada um com seu QR Code.</p>` : ''}
     <div class="total"><span>Total</span><b id="tot">${brl(f.lote.preco * qtd)}</b></div>
-    <button class="btn" id="go">Comprar</button>
-    <div class="nota">${IC.lock}<span>Pague com Pix ou cartão no ambiente seguro do Mercado Pago. O convite com QR Code chega na hora.${f.vendas_ate ? ' Vendas online até ' + esc(fmt.diaHora(f.vendas_ate)) + '.' : ''}</span></div>`;
+    <div class="formas" role="radiogroup" aria-label="Forma de pagamento">
+      <button type="button" class="forma ${forma === 'pix' ? 'on' : ''}" data-forma="pix" role="radio" aria-checked="${forma === 'pix'}"><b>Pix</b><span>Na hora, no site</span></button>
+      <button type="button" class="forma ${forma === 'cartao' ? 'on' : ''}" data-forma="cartao" role="radio" aria-checked="${forma === 'cartao'}"><b>Cartão</b><span>Crédito ou débito</span></button>
+    </div>
+    <button class="btn" id="go">${forma === 'pix' ? 'Gerar Pix' : 'Pagar com cartão'}</button>
+    <div class="nota">${IC.lock}<span>${forma === 'pix' ? 'O QR Code do Pix aparece aqui no site. Pagou, o convite com QR Code aparece na hora.' : 'O cartão é pago no ambiente seguro do Mercado Pago, que volta sozinho para o seu convite.'} Pagamento processado pelo Mercado Pago.${f.vendas_ate ? ' Vendas online até ' + esc(fmt.diaHora(f.vendas_ate)) + '.' : ''}</span></div>`;
 }
 
 function ligar() {
@@ -136,6 +139,7 @@ function ligar() {
   t.oninput = () => { t.value = tel.mostra(t.value); guardar(lerForm()); };
   $('#iMail').oninput = () => guardar(lerForm());
   $('#go').onclick = comprar;
+  document.querySelectorAll('[data-forma]').forEach(b => b.onclick = () => { forma = b.dataset.forma; LS.set('forma', forma); upd(); });
   const mg = $('#mGo'); if (mg) mg.onclick = () => { $('#buy').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => { const n = $('#iNome'); if (n && !n.value) n.focus(); }, 400); };
 }
 
@@ -149,18 +153,15 @@ async function comprar() {
   if (!emailOk(c.email)) { erro('Confira o seu e-mail. É por ele que o ingresso chega.'); $('#iMail').focus(); return; }
   guardar(c);
   erro(''); comprando = true;
-  const b = $('#go'); b.disabled = true; b.textContent = 'Abrindo o pagamento…';
-  let aba = null;
-  try { aba = window.open('', '_blank'); if (aba) aba.document.write('<p style="font:18px system-ui;padding:40px;text-align:center">Abrindo o Mercado Pago…</p>'); } catch (e) { aba = null; }
+  const b = $('#go'); b.disabled = true; b.textContent = forma === 'pix' ? 'Gerando o Pix…' : 'Abrindo o pagamento…';
   try {
-    const r = await fnc('criar-pagamento', { festa_id: festa.id, nome: c.nome, telefone: c.telefone, email: c.email, quantidade: qtd });
+    const r = await fnc('criar-pagamento', { festa_id: festa.id, nome: c.nome, telefone: c.telefone, email: c.email, quantidade: qtd, forma });
     lembrarPedido(r.pedido_id, festa.nome);
-    if (aba && !aba.closed) { aba.location.href = r.url; location.href = 'convite.html?p=' + encodeURIComponent(r.pedido_id) + '&aba=1'; return; }
+    if (r.pix) { location.href = 'convite.html?p=' + encodeURIComponent(r.pedido_id); return; }
     $('#mIr').classList.add('on');
-    setTimeout(() => { location.href = r.url; }, 3200);
+    setTimeout(() => { location.href = r.url; }, 900);
   } catch (e) {
-    try { if (aba) aba.close(); } catch (x) {}
-    erro(e.message + ' Se precisar, fale com a gente no WhatsApp ' + CFG.suporteTxt + '.'); comprando = false; b.disabled = false; b.textContent = 'Comprar';
+    erro(e.message + ' Se precisar, fale com a gente no WhatsApp ' + CFG.suporteTxt + '.'); comprando = false; b.disabled = false; b.textContent = forma === 'pix' ? 'Gerar Pix' : 'Pagar com cartão';
   }
 }
 
