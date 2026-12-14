@@ -41,11 +41,11 @@
 </div></header>
 <div class="cv" id="app"><div class="load"><div class="spin"></div>Carregando seu pedido…</div></div>
 
-<footer><div class="wrap"><b>WTEC Ingressos</b> · Tecnologia WTEC</div></footer>
+<footer><div class="wrap"><b>WTEC Ingressos</b> · Tecnologia WTEC<br><a href="https://wa.me/5567999426955" target="_blank" rel="noopener" style="color:#1fa855;font-weight:700;text-decoration:none">Suporte no WhatsApp (67) 99942-6955</a></div></footer>
 <script src="vendor/qrcode.js"></script>
 <script src="app.js"></script>
 <script>
-const QS = new URLSearchParams(location.search), id = QS.get('p') || '', so = (QS.get('i') || '').toUpperCase();
+const QS = new URLSearchParams(location.search), id = QS.get('p') || '', so = (QS.get('i') || '').toUpperCase(), emAba = QS.get('aba') === '1';
 let tentativas = 0, ultimoVerif = 0;
 
 function qrSvg(txt) {
@@ -65,7 +65,7 @@ function mostra(p) {
     $('#app').innerHTML = `
       ${so ? `<div class="status ok" style="padding:16px 10px 22px"><div class="big">✓</div><h1>Seu ingresso</h1><p>Enviado por ${esc(p.nome.split(' ')[0])}.</p></div>`
            : `<div class="status ok" style="padding:16px 10px 22px"><div class="big">✓</div><h1>Pagamento aprovado</h1><p>${p.ingressos.length > 1 ? 'Seus ' + p.ingressos.length + ' convites estão aqui. Cada um tem seu QR Code e entra uma vez só.' : 'Seu convite está aqui.'}</p></div>`}
-      <p class="dica">Mostre o QR Code na portaria, pela tela ou impresso. Guarde este link.</p>
+      <p class="dica">Mostre o QR Code na portaria, pela tela ou impresso.${so ? '' : ' Também enviamos para o seu e-mail.'}</p>
       ${p.ingressos.map(i => `
       <div class="tk">
         ${banner(f)}
@@ -91,12 +91,12 @@ function mostra(p) {
     return true;
   }
   if (p.status === 'recusado' || p.status === 'cancelado') {
-    $('#app').innerHTML = `<div class="status bad"><div class="big">!</div><h1>Pagamento não aprovado</h1><p>Nenhum valor foi cobrado por este pedido.</p></div>
+    $('#app').innerHTML = `<div class="status bad"><div class="big">!</div><h1>Pagamento não aprovado</h1><p>Nenhum valor foi cobrado por este pedido. Dúvidas? <a href="https://wa.me/5567999426955" target="_blank" rel="noopener" style="color:#1fa855;font-weight:700">Fale no WhatsApp</a></p></div>
       <a class="btn" href="./?f=${encodeURIComponent(f.slug)}">Tentar de novo</a>`;
     return true;
   }
-  $('#app').innerHTML = `<div class="status"><div class="spin"></div><h1>Confirmando o pagamento</h1>
-    <p>Se você pagou por Pix, a confirmação leva alguns segundos. Pode deixar esta página aberta.</p></div>
+  $('#app').innerHTML = `<div class="status"><div class="spin"></div><h1>${emAba ? 'Aguardando o pagamento' : 'Confirmando o pagamento'}</h1>
+    <p>${emAba ? 'O Mercado Pago abriu em outra aba. Pague por lá e volte para esta aba: o seu ingresso aparece aqui sozinho, e também vai para o seu e-mail.' : 'Se você pagou por Pix, a confirmação leva alguns segundos. Pode deixar esta página aberta.'}</p></div>
     <p class="dica" style="margin-top:10px">${esc(f.nome)} · ${p.quantidade} ${p.quantidade > 1 ? 'ingressos' : 'ingresso'} · ${brl(p.valor_total)}</p>`;
   return false;
 }

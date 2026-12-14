@@ -2,7 +2,9 @@
 const CFG = {
   url: 'https://ayujesuaysfcuaylyrdf.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5dWplc3VheXNmY3VheWx5cmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDg1MTksImV4cCI6MjExMjQ4NDUxOX0.wn2j7ezAozuXA-7nN84bvSxsCzeo6IumwRSec2WprpI',
-  tz: 'America/Campo_Grande'
+  tz: 'America/Campo_Grande',
+  suporte: '5567999426955',
+  suporteTxt: '(67) 99942-6955'
 };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,3 +74,6 @@ function ajustaBanner(img) {
   b.classList.toggle('retrato', inteira);
   if (inteira) b.style.setProperty('--bg-img', `url("${img.src}")`);
 }
+
+const suporteLink = (msg) => 'https://wa.me/' + CFG.suporte + (msg ? '?text=' + encodeURIComponent(msg) : '');
+const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());

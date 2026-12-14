@@ -286,9 +286,9 @@ async function clientes() {
       <div class="kpi" style="grid-template-columns:1fr"><div><b>${cs.length}</b><span>pessoas cadastradas</span></div></div>
       <div class="row" style="margin-bottom:12px"><button class="btn dark sm" id="bCsv" ${cs.length ? '' : 'disabled'}>Baixar planilha dos cadastros</button><button class="btn ghost sm" id="bApaga" ${cs.length ? '' : 'disabled'}>Apagar todos os cadastros</button></div>
       <p class="hint">Baixe a planilha antes de apagar. Depois de apagar, cada comprador digita nome e WhatsApp de novo na próxima compra; quem já comprou neste celular continua lembrado.</p>
-      ${cs.length ? `<div class="tw" style="margin-top:12px"><table><thead><tr><th>Nome</th><th>WhatsApp</th><th>Compras</th></tr></thead><tbody>${cs.map(c => `<tr><td>${esc(c.nome)}</td><td>${esc(tel.mostra(c.telefone))}</td><td class="n">${c.compras}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+      ${cs.length ? `<div class="tw" style="margin-top:12px"><table><thead><tr><th>Nome</th><th>WhatsApp</th><th>E-mail</th><th>Compras</th></tr></thead><tbody>${cs.map(c => `<tr><td>${esc(c.nome)}</td><td>${esc(tel.mostra(c.telefone))}</td><td>${esc(c.email || '')}</td><td class="n">${c.compras}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
     $('#bCsv').onclick = () => {
-      const linhas = [['Nome', 'WhatsApp', 'Compras', 'Cadastrado em']].concat(cs.map(c => [c.nome, tel.mostra(c.telefone), c.compras, fmt.diaHora(c.criado_em)]));
+      const linhas = [['Nome', 'WhatsApp', 'E-mail', 'Compras', 'Cadastrado em']].concat(cs.map(c => [c.nome, tel.mostra(c.telefone), c.email || '', c.compras, fmt.diaHora(c.criado_em)]));
       const csv = '﻿' + linhas.map(l => l.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       a.download = 'cadastros-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
