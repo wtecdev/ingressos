@@ -45,7 +45,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="app.js"></script>
 <script>
-const id = new URLSearchParams(location.search).get('p') || '';
+const QS = new URLSearchParams(location.search), id = QS.get('p') || '', so = (QS.get('i') || '').toUpperCase();
 let tentativas = 0, ultimoVerif = 0;
 
 function qrSvg(txt) {
@@ -58,11 +58,13 @@ function banner(f) {
 
 function mostra(p) {
   const f = p.festa;
+  if (p.status === 'pago' && so) p.ingressos = p.ingressos.filter(i => i.codigo === so);
   if (p.status === 'pago' && p.ingressos.length) {
     document.title = 'Convite · ' + f.nome;
-    lembrarPedido(p.id, f.nome);
+    if (!so) lembrarPedido(p.id, f.nome);
     $('#app').innerHTML = `
-      <div class="status ok" style="padding:16px 10px 22px"><div class="big">✓</div><h1>Pagamento aprovado</h1><p>${p.ingressos.length > 1 ? 'Seus ' + p.ingressos.length + ' convites estão aqui.' : 'Seu convite está aqui.'}</p></div>
+      ${so ? `<div class="status ok" style="padding:16px 10px 22px"><div class="big">✓</div><h1>Seu ingresso</h1><p>Enviado por ${esc(p.nome.split(' ')[0])}.</p></div>`
+           : `<div class="status ok" style="padding:16px 10px 22px"><div class="big">✓</div><h1>Pagamento aprovado</h1><p>${p.ingressos.length > 1 ? 'Seus ' + p.ingressos.length + ' convites estão aqui. Cada um tem seu QR Code e entra uma vez só.' : 'Seu convite está aqui.'}</p></div>`}
       <p class="dica">Mostre o QR Code na portaria, pela tela ou impresso. Guarde este link.</p>
       ${p.ingressos.map(i => `
       <div class="tk">
@@ -72,6 +74,7 @@ function mostra(p) {
         <div class="qr">${qrSvg(i.codigo)}</div>
         <div class="cod">${esc(i.codigo)}</div>
         <div class="who"><small>${esc(p.lote)}</small><b>${esc(i.nome)}</b></div>
+        ${p.ingressos.length > 1 ? `<div style="padding:0 20px 20px"><a class="btn ghost" target="_blank" rel="noopener" style="height:46px;font-size:15px" href="https://wa.me/?text=${encodeURIComponent('Seu ingresso para ' + f.nome + (f.inicio ? ', ' + fmt.dia(f.inicio) + ' às ' + fmt.hora(f.inicio) : '') + '. Mostre o QR Code na portaria:\n' + location.origin + location.pathname + '?p=' + p.id + '&i=' + i.codigo)}">Enviar este ingresso pelo WhatsApp</a></div>` : ''}
       </div>`).join('')}
       <div class="acts">
         <a class="btn" id="bZap" target="_blank" rel="noopener" style="background:#1fa855">Mandar para o meu WhatsApp</a>
