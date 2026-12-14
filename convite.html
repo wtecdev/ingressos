@@ -53,7 +53,7 @@ function qrSvg(txt) {
   return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
 }
 function banner(f) {
-  return f.imagem_url ? `<div class="banner"><img src="${esc(f.imagem_url)}" alt=""></div>` : `<div class="banner vazio">${esc(f.nome)}</div>`;
+  return f.imagem_url ? bannerHtml(f.imagem_url, '') : `<div class="banner vazio">${esc(f.nome)}</div>`;
 }
 
 function mostra(p) {

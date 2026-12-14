@@ -30,6 +30,7 @@
 .lrow .meta{grid-column:1/-1;font-size:13px;color:var(--mute);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .lrow .meta label{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
 @media(max-width:560px){.lrow{grid-template-columns:1fr 1fr}.lrow .tools{grid-column:1/-1}}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:700}.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .img{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .img .prev{width:200px;aspect-ratio:16/9;border-radius:12px;background:var(--bg) center/contain no-repeat;border:1px solid var(--line)}
 .btn.sm{height:44px;font-size:15px;width:auto;padding:0 18px}
@@ -112,7 +113,7 @@ function listaFestas() {
     <button class="btn dark" id="bNova" style="margin-bottom:16px">+ Nova festa</button>
     ${dados.length ? dados.map((f, i) => `
       <div class="fl" data-i="${i}">
-        <div class="th">${f.imagem_url ? `<img src="${esc(f.imagem_url)}" alt="">` : ''}</div>
+        <div class="th">${f.imagem_url ? `<img src="${esc(imgCfg(f.imagem_url).src)}" alt="" style="object-position:center ${imgCfg(f.imagem_url).y}%">` : ''}</div>
         <div class="t"><b>${esc(f.nome)}</b><span>${f.inicio ? esc(fmt.dia(f.inicio)) : 'Sem data'} · ${f.vendas.ingressos} vendidos · ${brl(f.vendas.valor)}</span></div>
         <span class="st ${f.status}">${esc(STATUS[f.status].split(',')[0])}</span>
       </div>`).join('') : '<p class="vazio-txt">Nenhuma festa ainda. Crie a primeira.</p>'}`;
@@ -142,10 +143,13 @@ function editor() {
       <label class="field"><span>Detalhes da festa</span><textarea id="fDesc" placeholder="Bandas, horários dos shows, bar, regras...">${esc(f.descricao)}</textarea></label>
     </div>
     <div class="card"><h2>Imagem de divulgação</h2>
-      <div class="img"><div class="prev" id="iPrev" style="${f.imagem_url ? `background-image:url('${esc(f.imagem_url)}')` : ''}"></div>
-        <div><input type="file" id="iFile" accept="image/jpeg,image/png,image/webp" hidden>
-          <button class="btn ghost sm" id="bImg">${f.imagem_url ? 'Trocar imagem' : 'Enviar imagem'}</button>
-          <p class="hint">Pode ser o cartaz em pé ou uma arte deitada. Imagens grandes são reduzidas sozinhas.</p></div></div>
+      <input type="file" id="iFile" accept="image/jpeg,image/png,image/webp" hidden>
+      <div id="iBox"></div>
+      <div class="row" style="margin-top:12px;align-items:center">
+        <button class="btn ghost sm" id="bImg" style="flex:0 0 auto">${f.imagem_url ? 'Trocar imagem' : 'Enviar imagem'}</button>
+        <p class="hint" style="margin:0">Cartaz em pé ou arte deitada. Imagens grandes são reduzidas sozinhas.</p>
+      </div>
+      <div id="iCtl"></div>
     </div>
     <div class="card"><h2>Lotes</h2>
       <div id="lotes"></div>
@@ -157,13 +161,29 @@ function editor() {
       <button class="btn dark" id="bSalvar">Salvar</button>
     </div>
     ${f.id ? `<button class="link" id="bDel" style="color:var(--mute)">Excluir esta festa</button>` : ''}`;
-  lotes();
+  lotes(); imgEd();
   $('#bVolta').onclick = () => { ed = null; show(); };
   $('#bLote').onclick = () => { ler(); const u = f.lotes[f.lotes.length - 1]; f.lotes.push({ nome: (f.lotes.length + 1) + 'º lote', preco: u ? Number(u.preco) + 5 : 20, quantidade: '', ativo: true }); lotes(); };
   $('#bImg').onclick = () => $('#iFile').click();
   $('#iFile').onchange = enviarImg;
   $('#bSalvar').onclick = salvar;
   const d = $('#bDel'); if (d) d.onclick = excluir;
+}
+function imgEd() {
+  const c = imgCfg(ed.imagem_url);
+  if (!c.src) { $('#iBox').innerHTML = '<div class="banner vazio" style="font-size:28px">' + esc(ed.nome || 'Sem imagem') + '</div>'; $('#iCtl').innerHTML = ''; return; }
+  $('#iBox').innerHTML = '<p class="hint" style="margin:0 0 8px">Assim fica no topo do site:</p>' + bannerHtml(ed.imagem_url, '', true);
+  $('#iCtl').innerHTML = `
+    <div class="seg" role="group" style="margin-top:14px">
+      ${[['auto', 'Automático'], ['inteira', 'Mostrar inteira'], ['preencher', 'Preencher o espaço']].map(([k, v]) => `<button data-m="${k}" aria-pressed="${c.m === k}">${v}</button>`).join('')}
+    </div>
+    <p class="hint">${c.m === 'auto' ? 'Cartaz em pé aparece inteiro, arte deitada preenche o espaço.' : c.m === 'inteira' ? 'A imagem aparece toda, com o fundo desfocado nas laterais.' : 'A imagem ocupa o espaço todo e corta o que sobrar. Escolha a parte que aparece.'}</p>
+    <label class="field" style="margin-top:10px"><span>Parte que aparece quando a imagem é cortada: ${c.y <= 15 ? 'topo' : c.y >= 85 ? 'base' : 'meio'}</span>
+      <input type="range" id="iY" min="0" max="100" step="1" value="${c.y}" style="height:auto;padding:0"></label>
+    <p class="hint" style="margin-top:0">Também vale para os cards de próximas festas e para o convite.</p>`;
+  document.querySelectorAll('#iCtl .seg button').forEach(b => b.onclick = () => { ed.imagem_url = imgUrl(c.src, b.dataset.m, c.y); imgEd(); });
+  $('#iY').oninput = e => { const y = +e.target.value; ed.imagem_url = imgUrl(c.src, c.m, y); const im = $('#iBox img'); if (im) im.style.objectPosition = `center ${y}%`; };
+  $('#iY').onchange = () => imgEd();
 }
 function lotes() {
   $('#lotes').innerHTML = ed.lotes.map((l, i) => `
@@ -225,7 +245,7 @@ async function enviarImg() {
   try {
     const fd = new FormData(); fd.append('pin', PIN); fd.append('file', file);
     const r = await fnc('admin-upload', fd, true);
-    ed.imagem_url = r.url; $('#iPrev').style.backgroundImage = `url('${r.url}')`; b.textContent = 'Trocar imagem';
+    ed.imagem_url = r.url; imgEd(); b.textContent = 'Trocar imagem';
     msg(true, 'Imagem enviada. Toque em Salvar para gravar.');
   } catch (e) { msg(false, e.message); b.textContent = 'Enviar imagem'; }
   b.disabled = false;

@@ -50,3 +50,25 @@ function lembrarPedido(id, festa) {
   const l = LS.get('pedidos', []).filter(p => p.id !== id);
   l.unshift({ id, festa, em: Date.now() }); LS.set('pedidos', l.slice(0, 30));
 }
+/* Enquadramento da imagem, guardado no próprio link: ...jpg#m=preencher&y=10
+   m: auto (em pé aparece inteira), inteira, preencher · y: 0 = topo, 100 = base */
+function imgCfg(url) {
+  const [src, frag = ''] = String(url || '').split('#');
+  const q = new URLSearchParams(frag);
+  const m = ['auto', 'inteira', 'preencher'].includes(q.get('m')) ? q.get('m') : 'auto';
+  let y = parseInt(q.get('y')); if (isNaN(y)) y = 12;
+  return { src, m, y: Math.max(0, Math.min(100, y)) };
+}
+function imgUrl(src, m, y) { return src + (m === 'auto' && y === 12 ? '' : `#m=${m}&y=${y}`); }
+function bannerHtml(url, alt, principal) {
+  const c = imgCfg(url);
+  const ok = principal ? 'onload="ajustaBanner(this)"' : '';
+  return `<div class="banner" data-m="${c.m}"><img src="${esc(c.src)}" alt="${esc(alt || '')}" style="object-position:center ${c.y}%" ${ok}></div>`;
+}
+function ajustaBanner(img) {
+  const b = img.parentNode, m = b.dataset.m;
+  const emPe = img.naturalHeight > img.naturalWidth * 1.05;
+  const inteira = m === 'inteira' || (m === 'auto' && emPe);
+  b.classList.toggle('retrato', inteira);
+  if (inteira) b.style.setProperty('--bg-img', `url("${img.src}")`);
+}
