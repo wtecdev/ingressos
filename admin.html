@@ -31,7 +31,7 @@
 .lrow .meta label{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
 @media(max-width:560px){.lrow{grid-template-columns:1fr 1fr}.lrow .tools{grid-column:1/-1}}
 .img{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.img .prev{width:200px;aspect-ratio:16/9;border-radius:12px;background:var(--bg) center/cover no-repeat;border:1px solid var(--line)}
+.img .prev{width:200px;aspect-ratio:16/9;border-radius:12px;background:var(--bg) center/contain no-repeat;border:1px solid var(--line)}
 .btn.sm{height:44px;font-size:15px;width:auto;padding:0 18px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
 .bar .btn{flex:1}
@@ -145,7 +145,7 @@ function editor() {
       <div class="img"><div class="prev" id="iPrev" style="${f.imagem_url ? `background-image:url('${esc(f.imagem_url)}')` : ''}"></div>
         <div><input type="file" id="iFile" accept="image/jpeg,image/png,image/webp" hidden>
           <button class="btn ghost sm" id="bImg">${f.imagem_url ? 'Trocar imagem' : 'Enviar imagem'}</button>
-          <p class="hint">Formato deitado, de preferência 1600 × 900.</p></div></div>
+          <p class="hint">Pode ser o cartaz em pé ou uma arte deitada. Imagens grandes são reduzidas sozinhas.</p></div></div>
     </div>
     <div class="card"><h2>Lotes</h2>
       <div id="lotes"></div>
@@ -205,8 +205,22 @@ async function salvar() {
     show(); msg(true, 'Salvo. ' + (ed.status === 'a_venda' ? 'A festa já está à venda no site.' : 'A festa não aparece para venda enquanto estiver como ' + STATUS[ed.status].split(',')[0].toLowerCase() + '.'));
   } catch (e) { msg(false, e.message); b.disabled = false; b.textContent = 'Salvar'; }
 }
+function reduzir(file, max = 1800) {
+  return new Promise(ok => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => ok(b && b.size < file.size ? new File([b], 'imagem.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', 0.86);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); ok(file); };
+    im.src = url;
+  });
+}
 async function enviarImg() {
-  const file = $('#iFile').files[0]; if (!file) return;
+  let file = $('#iFile').files[0]; if (!file) return;
+  file = await reduzir(file);
   ler(); const b = $('#bImg'); b.disabled = true; b.textContent = 'Enviando…';
   try {
     const fd = new FormData(); fd.append('pin', PIN); fd.append('file', file);

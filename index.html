@@ -38,9 +38,12 @@ const nomePadrao = (s, fim) => { let v = String(s || '').normalize('NFD').replac
 const eu = () => LS.get('cliente', null) || { nome: '', telefone: '' };
 function guardar(c) { LS.set('cliente', { nome: c.nome, telefone: c.telefone }); }
 
-function banner(f) {
+function ajustaBanner(img) {
+  if (img.naturalHeight > img.naturalWidth * 1.05) { const b = img.parentNode; b.classList.add('retrato'); b.style.setProperty('--bg-img', `url("${img.src}")`); }
+}
+function banner(f, principal) {
   return f.imagem_url
-    ? `<div class="banner"><img src="${esc(f.imagem_url)}" alt="${esc(f.nome)}"></div>`
+    ? `<div class="banner"><img src="${esc(f.imagem_url)}" alt="${esc(f.nome)}" ${principal ? 'onload="ajustaBanner(this)"' : ''}></div>`
     : `<div class="banner vazio">${esc(f.nome)}</div>`;
 }
 function horario(f) {
@@ -65,7 +68,7 @@ function render() {
   $('#app').innerHTML = `
   <main class="wrap page">
     <section>
-      ${banner(f)}
+      ${banner(f, true)}
       <div class="chips">${chip(f)}</div>
       <h1>${esc(f.nome)}</h1>
       ${f.subtitulo ? `<p class="sub">${esc(f.subtitulo)}</p>` : ''}
