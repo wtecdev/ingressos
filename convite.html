@@ -91,7 +91,8 @@ function mostra(p) {
       </div>`).join('')}
       <div class="acts">
         <a class="btn" id="bZap" target="_blank" rel="noopener" style="background:#1fa855">Mandar para o meu WhatsApp</a>
-        <button class="btn dark" id="bImg">Salvar ingresso como imagem</button>
+        <a class="btn dark" id="bPdf" target="_blank" rel="noopener">Baixar ingresso em PDF</a>
+        <button class="btn ghost" id="bImg">Salvar QR Code como imagem</button>
         <button class="btn ghost" id="bPrint">Imprimir ou salvar em PDF</button>
         <button class="btn ghost" id="bCopy">Copiar link do convite</button>
       </div>`;
@@ -100,6 +101,7 @@ function mostra(p) {
     const txt = `Meu ingresso para ${f.nome}${f.inicio ? ', ' + fmt.dia(f.inicio) + ' às ' + fmt.hora(f.inicio) : ''}. Mostrar o QR Code na portaria:\n${location.href}`;
     $('#bZap').href = 'https://wa.me/' + fone + '?text=' + encodeURIComponent(txt);
     $('#bImg').onclick = () => salvarImagens(p);
+    $('#bPdf').href = CFG.url + '/functions/v1/ingresso-pdf?p=' + p.id + (so ? '&i=' + so : '');
     $('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('#bCopy').textContent = 'Link copiado'; } catch (e) { prompt('Copie o link:', location.href); } };
     return true;
   }
