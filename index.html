@@ -16,6 +16,7 @@
   <button class="pill" id="bMeus" hidden>Meus ingressos</button>
 </div></header>
 
+<div id="pronto" hidden></div>
 <div id="app"><div class="load"><div class="spin"></div>Carregando…</div></div>
 
 <div class="modal" id="mMeus"><div class="box">
@@ -152,8 +153,21 @@ function meus() {
 $('#bMeus').onclick = () => $('#mMeus').classList.add('on');
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-fecha')) m.classList.remove('on'); }));
 
+async function avisoPronto() {
+  // compras feitas neste celular nos ultimos 3 dias: se alguma foi paga, mostra o aviso no topo
+  const l = LS.get('pedidos', []).filter(p => Date.now() - p.em < 3 * 864e5).slice(0, 5);
+  for (const p of l) {
+    try {
+      const r = await rpc('loja_pedido', { p_id: p.id });
+      if (r && r.status === 'pago') {
+        $('#pronto').innerHTML = `<div class="wrap" style="padding-top:16px"><a href="convite.html?p=${encodeURIComponent(p.id)}" style="display:flex;align-items:center;gap:14px;background:var(--ok-soft);color:var(--ok);border-radius:16px;padding:14px 18px;text-decoration:none;font-weight:700"><span style="font-size:26px">✓</span><span style="flex:1">Seu ingresso para ${esc(r.festa.nome)} está pronto<br><small style="font-weight:600;color:#2c6b48">Toque para abrir o QR Code</small></span><span style="font-size:22px">›</span></a></div>`;
+        $('#pronto').hidden = false; return;
+      }
+    } catch (e) {}
+  }
+}
 (async () => {
-  meus();
+  meus(); avisoPronto();
   try {
     festas = await rpc('loja_festas') || [];
     const slug = new URLSearchParams(location.search).get('f');
