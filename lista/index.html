@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lista de convidados</title>
+<meta name="theme-color" content="#0d0c0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Lista">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root{--bg:#0d0c0c;--card:#1a1818;--ink:#f1ece2;--mute:#9c958c;--line:#2c2928;--red:#e3242b;--ok:#3ccf74;--okbg:#0f2a1a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,Roboto,sans-serif;overflow-x:clip}
+header{padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 12px;border-bottom:4px solid var(--red)}
+.wrap{max-width:760px;margin:0 auto}
+h1{font:900 clamp(26px,7vw,40px)/1.05 Impact,'Arial Narrow',sans-serif;margin:0;text-transform:uppercase;letter-spacing:.5px}
+h1 small{display:block;font:600 13px system-ui,sans-serif;color:#b8b0a6;text-transform:none;letter-spacing:0;margin-top:4px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.score div{background:#1c1a1a;border-radius:10px;padding:8px 10px}
+.score b{display:block;font:900 clamp(26px,8vw,38px)/1 Impact,sans-serif}
+.score span{font-size:13px;color:#b8b0a6}
+.score .in b{color:var(--ok)}.score .out b{color:#ff5a5f}
+.bar{height:6px;background:var(--line);border-radius:9px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.net{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
+.net i{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.net.off i{background:#f5a623}.net.off{color:#f5c26b}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px max(4vw,16px) 8px;border-bottom:1px solid var(--line)}
+.search{position:relative}
+.search input{width:100%;font:600 19px system-ui,sans-serif;padding:15px 92px 15px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);-webkit-appearance:none}
+.search input:focus{outline:3px solid var(--red);outline-offset:1px}
+.search button{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#clr{right:6px}#mic{right:46px;font-size:20px}#mic.rec{color:#fff;background:var(--red);border-radius:50%}
+.tabs{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
+.tabs button,.btn{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5}
+main{padding:10px max(4vw,16px) 120px}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--red);border-radius:12px;padding:10px 10px 10px 14px;margin-bottom:8px}
+.row.in{border-left-color:var(--ok);background:var(--okbg)}
+.row .nm{flex:1;font-weight:800;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+.row .meta{display:block;font-weight:600;font-size:13px;color:var(--mute);margin-top:3px}
+.row.in .meta{color:var(--ok)}
+.dup,.pend{color:#f5c26b}
+.go{flex:none;min-width:104px;min-height:52px;border:0;border-radius:10px;background:var(--red);color:#fff;font:900 19px Impact,sans-serif;letter-spacing:.5px;cursor:pointer}
+.stamp{flex:none;min-width:104px;min-height:52px;border:2px dashed var(--ok);border-radius:10px;background:none;color:var(--ok);font:900 16px/1 Impact,sans-serif;cursor:pointer}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.empty b{display:block;font:900 24px Impact,sans-serif;color:var(--ink);margin-bottom:6px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));z-index:6}
+.foot .wrap{display:flex;gap:8px}.foot .btn{flex:1;border-radius:12px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.on{display:flex}
+.panel{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px max(4vw,16px) calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.panel h2{font:900 24px/1.1 Impact,sans-serif;margin:0 0 8px;text-transform:uppercase}
+.panel p{margin:0 0 12px;color:var(--mute);font-size:15px}
+textarea,.panel input,#pinIn{width:100%;font:16px system-ui,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:160px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 12px;font-weight:600;font-size:15px}
+.chip.old{opacity:.5;text-decoration:line-through}
+.chip button{border:0;background:none;color:var(--mute);width:32px;height:32px;font-size:18px;cursor:pointer}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acts .btn{flex:1;border-radius:12px;white-space:normal;line-height:1.15;padding:6px 10px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#f1ece2;color:#141212;padding:10px 10px 10px 16px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:30;max-width:92vw;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.on{display:flex}.toast button{background:none;border:1px solid #999;color:#141212;border-radius:8px;min-height:40px;padding:0 12px;font:700 14px system-ui,sans-serif;cursor:pointer}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+#login{position:fixed;inset:0;background:var(--bg);z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}
+#login .box{width:100%;max-width:360px;text-align:center}
+#login h1{font-size:40px;margin-bottom:6px}
+#login p{color:var(--mute);margin:0 0 18px}
+#pinIn{font-size:28px;text-align:center;letter-spacing:6px;margin-bottom:12px}
+#login .btn{width:100%;border-radius:12px;min-height:52px;font-size:17px}
+#loginErr{color:#ff7b7f;min-height:22px;margin-top:10px;font-size:14px}
+
+.scanbtn{width:100%;margin-top:10px;min-height:50px;border-radius:12px;border:2px solid var(--ok);background:var(--okbg);color:var(--ok);font:900 17px Impact,'Arial Narrow',sans-serif;letter-spacing:.5px;cursor:pointer}
+#scIn{width:100%;font:700 22px ui-monospace,Menlo,monospace;letter-spacing:2px;text-transform:uppercase;padding:14px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);text-align:center}
+#scIn:focus{outline:3px solid var(--ok);outline-offset:1px}
+.cam{position:relative;margin-top:12px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:1/1;max-height:60vh}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam:after{content:"";position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.res{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:#fff}
+.res.on{display:flex}
+.res.ok{background:#0f8a46}.res.bad{background:#c4161c}.res.warn{background:#b35c00}
+.res .ic{font:900 120px/1 Impact,sans-serif}
+.res h2{font:900 clamp(34px,9vw,64px)/1.05 Impact,'Arial Narrow',sans-serif;margin:10px 0 6px;text-transform:uppercase}
+.res p{font-size:clamp(20px,5vw,30px);font-weight:800;margin:0}
+.res small{display:block;margin-top:10px;font-size:18px;opacity:.9}
+</style>
+</head>
+<body>
+
+<div id="login"><div class="box">
+  <h1 id="lgT">Lista de convidados</h1>
+  <p id="lgP">Digite o PIN da lista.</p>
+  <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••">
+  <input id="pinIn2" type="password" inputmode="numeric" autocomplete="off" placeholder="Repita o PIN" style="margin-top:10px" hidden>
+  <button class="btn red" id="bPin">Entrar</button>
+  <div id="loginErr"></div>
+</div></div>
+
+<header><div class="wrap">
+  <h1 id="title">Lista de convidados<small id="sub"></small></h1>
+  <div class="score">
+    <div><b id="nTot">–</b><span>na lista</span></div>
+    <div class="in"><b id="nIn">–</b><span>já entraram</span></div>
+    <div class="out"><b id="nOut">–</b><span>faltam</span></div>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="net" id="net"><i></i><span id="netTxt">Conectando…</span></div>
+</div></header>
+
+<div class="sticky"><div class="wrap">
+  <div class="search">
+    <input id="q" type="search" placeholder="Digite o nome…" autocomplete="off" autocapitalize="words" aria-label="Buscar nome">
+    <button id="mic" aria-label="Falar o nome">🎤</button>
+    <button id="clr" aria-label="Limpar busca">×</button>
+  </div>
+  <button class="scanbtn" id="bScan" hidden>▣ LER CONVITE · QR CODE</button>
+  <div class="tabs" role="group" aria-label="Filtro">
+    <button data-f="all" aria-pressed="true">Todos</button>
+    <button data-f="out" aria-pressed="false">Faltam</button>
+    <button data-f="in" aria-pressed="false">Entraram</button>
+  </div>
+</div></div>
+
+<main><div class="wrap" id="list"><div class="empty"><b>Carregando lista…</b></div></div></main>
+
+<div class="foot"><div class="wrap">
+  <button class="btn" id="bAdd">+ Um nome</button>
+  <button class="btn red" id="bImp">Importar</button>
+  <button class="btn" id="bCfg" aria-label="Configurações">⚙</button>
+</div></div>
+
+<div class="sheet" id="shImp"><div class="panel" role="dialog">
+  <h2>Importar nomes</h2>
+  <p>Escolha um arquivo do <b>Excel</b> (.xlsx), do <b>Word</b> (.docx), CSV ou texto. Ou cole a lista abaixo, um nome por linha.</p>
+  <input type="file" id="arq" accept=".xlsx,.docx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/csv,text/plain" hidden>
+  <div class="acts"><button class="btn red" id="bArq">📄 Escolher arquivo</button></div>
+  <p class="note" id="arqMsg" style="margin:6px 0 10px"></p>
+  <textarea id="paste" placeholder="Ou cole aqui:&#10;Jean Cesar&#10;Amanda Free&#10;Maria Souza"></textarea>
+  <div class="acts"><button class="btn" id="bParse">Ver nomes encontrados</button></div>
+  <div id="prev"></div>
+</div></div>
+
+<div class="sheet" id="shAdd"><div class="panel" role="dialog">
+  <h2>Adicionar nome</h2>
+  <p>Para quem pagou e não estava na lista.</p>
+  <input id="newName" placeholder="Nome e sobrenome" autocapitalize="words">
+  <input id="newObs" placeholder="Observação, ex.: pagou R$ 20 na porta" style="margin-top:8px">
+  <div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn red" id="bSave">Adicionar</button></div>
+</div></div>
+
+<div class="sheet" id="shRow"><div class="panel" role="dialog">
+  <h2 id="hRow">—</h2>
+  <p id="pRow"></p>
+  <input id="rwNome" placeholder="Nome" autocapitalize="words">
+  <input id="rwObs" placeholder="Observação, ex.: Pagou R$ 25" style="margin-top:8px">
+  <div class="acts"><button class="btn red" id="bRwSave">Salvar alteração</button></div>
+  <div class="acts" id="aRow"></div>
+</div></div>
+
+<div class="sheet" id="shConf"><div class="panel" role="dialog">
+  <h2>Confirmar entrada</h2>
+  <p>Confira o nome. Se precisar, corrija ou coloque uma observação, ex.: Pagou R$ 25.</p>
+  <input id="cfNome" placeholder="Nome" autocapitalize="words">
+  <input id="cfObs" placeholder="Observação" style="margin-top:8px">
+  <div class="acts"><button class="btn red" id="bCfOk" style="min-height:56px;font-size:18px">✔ Confirmar entrada</button></div>
+  <div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn" id="bCfSave">Só salvar, sem entrada</button></div>
+</div></div>
+
+<div class="sheet" id="shEdit"><div class="panel" role="dialog">
+  <h2>Editar</h2>
+  <p>Corrija o nome ou a observação, ex.: Pagou R$ 25.</p>
+  <input id="edNome" placeholder="Nome" autocapitalize="words">
+  <input id="edObs" placeholder="Observação" style="margin-top:8px">
+  <div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn red" id="bEdSave">Salvar</button></div>
+</div></div>
+
+<div class="sheet" id="shCfg"><div class="panel" role="dialog">
+  <h2>Configurações</h2>
+  <p>Nome da festa que aparece no topo para todos.</p>
+  <input id="cfgNome" placeholder="Nome do evento">
+  <input id="cfgSub" placeholder="Ex.: Sáb 12/12 · 20h30 · Arena 67" style="margin-top:8px">
+  <div class="acts"><button class="btn red" id="bCfgSave">Salvar</button></div>
+  <p class="note" style="margin-top:22px">Fim da festa: apagar a lista inteira para usar na próxima.</p>
+  <div class="acts"><button class="btn" id="bCsv">Baixar a lista em Excel</button></div>
+  <input id="novoPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Novo PIN, se quiser trocar" style="margin-top:8px">
+  <div class="acts"><button class="btn" id="bNovoPin">Trocar PIN</button></div>
+  <div class="acts"><button class="btn" id="bWipe">Apagar todos os nomes…</button></div>
+  <p class="note" style="margin-top:22px">Sair deste celular. Vai pedir o PIN de novo.</p>
+  <div class="acts"><button class="btn" id="bOut">Sair</button><button class="btn" data-close>Fechar</button></div>
+</div></div>
+
+<div class="sheet" id="shScan"><div class="panel" role="dialog">
+  <h2>Ler convite</h2>
+  <p>Leitor USB: é só bipar, o campo já fica pronto. No celular, use a câmera.</p>
+  <input id="scIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código do convite">
+  <div class="cam" id="cam" hidden><video id="vid" playsinline muted></video></div>
+  <div class="acts"><button class="btn" id="bCam">📷 Usar câmera</button><button class="btn red" data-close>Fechar</button></div>
+</div></div>
+<div class="res" id="res"><div class="ic" id="rIc"></div><h2 id="rT"></h2><p id="rN"></p><small id="rS"></small></div>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Desfazer</button></div>
+
+<script>
+/* ===== CONFIGURAÇÃO DO BANCO (Supabase) ===== */
+const SUPA_URL = 'https://ayujesuaysfcuaylyrdf.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5dWplc3VheXNmY3VheWx5cmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDg1MTksImV4cCI6MjExMjQ4NDUxOX0.wn2j7ezAozuXA-7nN84bvSxsCzeo6IumwRSec2WprpI';
+/* ============================================ */
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const hhmm=t=>{if(!t)return'';const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const RX=(src,fl,fb)=>{try{return new RegExp(src,fl)}catch(e){return fb}};
+const RX_CAP=RX("(^|[\\s'-])(\\p{L})",'gu',/(^|[\s'-])([a-zà-ÿ])/g), RX_EMO=RX('[\\p{Extended_Pictographic}\\uFE0F\\u200D]','gu',/[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D]/g), RX_LET=RX('\\p{L}','u',/[a-zà-ÿ]/i);
+const titleCase=s=>s.toLowerCase().replace(RX_CAP,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+const SLUG=(()=>{const q=new URLSearchParams(location.search).get('l');let u='';try{u=localStorage.getItem('lista_ultima')||''}catch(e){}const v=(q||u||'').toLowerCase().replace(/[^a-z0-9-]/g,'');try{if(v)localStorage.setItem('lista_ultima',v)}catch(e){}return v})();
+const LS={get:(k,d)=>{try{const v=localStorage.getItem('lista_'+SLUG+'_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('lista_'+SLUG+'_'+k,JSON.stringify(v))}catch(e){}}};
+
+let pin=LS.get('pin',''), guests=LS.get('guests',[]), cfg=LS.get('cfg',{}), queue=LS.get('queue',[]);
+let filter='all', online=false, loaded=guests.length>0, toastT=null, undoFn=null, syncing=false;
+
+/* ---------- API ---------- */
+async function rpc(fn,args){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),8000);
+  try{
+    const r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',signal:ctl.signal,headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+    const txt=await r.text(); let j=null; try{j=txt?JSON.parse(txt):null}catch(e){}
+    if(!r.ok){const err=new Error((j&&j.message)||('HTTP '+r.status));err.status=r.status;err.pin=/PIN/i.test((j&&j.message)||'');throw err}
+    return j;
+  }finally{clearTimeout(t)}
+}
+
+/* ---------- estado local + fila offline ---------- */
+function save(){LS.set('guests',guests);LS.set('cfg',cfg);LS.set('queue',queue)}
+function decorate(){guests.forEach(g=>g.k=norm(g.nome))}
+function applyQueue(list){
+  // aplica por cima da lista do servidor o que ainda não foi enviado
+  queue.forEach(a=>{
+    if(a.t==='entrada'){const g=list.find(x=>x.id===a.id);if(g){g.entrou=a.entrou;g.entrou_em=a.entrou?a.quando:null;g.pend=true}}
+    else if(a.t==='add'){if(!list.some(x=>x.id===a.id))list.push({id:a.id,nome:a.nome,obs:a.obs,entrou:false,entrou_em:null,pend:true})}
+    else if(a.t==='del'){const i=list.findIndex(x=>x.id===a.id);if(i>=0)list.splice(i,1)}
+    else if(a.t==='edit'){const g=list.find(x=>x.id===a.id);if(g){g.nome=a.nome;g.obs=a.obs;g.pend=true}}
+  });
+  return list;
+}
+function setNet(on){
+  online=on;
+  $('net').classList.toggle('off',!on);
+  $('netTxt').textContent=on?(queue.length?'Online · enviando '+queue.length+'…':'Online · lista sincronizada'):
+    'Sem internet · marcando só neste celular'+(queue.length?' ('+queue.length+' para enviar)':'');
+}
+async function sync(){
+  if(syncing||!pin)return; syncing=true;
+  try{
+    while(queue.length){
+      const a=queue[0]; let res=null;
+      if(a.t==='add'){
+        // nomes importados vão juntos, em lotes
+        let n=0; while(n<queue.length&&n<500&&queue[n].t==='add')n++;
+        await rpc('lista_adicionar',{p_lista:SLUG,p_pin:pin,p_itens:queue.slice(0,n).map(x=>({id:x.id,nome:x.nome,obs:x.obs}))});
+        queue.splice(0,n); save(); continue;
+      }
+      if(a.t==='entrada')res=await rpc('lista_entrada',{p_lista:SLUG,p_pin:pin,p_id:a.id,p_entrou:a.entrou,p_quando:a.quando});
+      else if(a.t==='add')await rpc('lista_adicionar',{p_lista:SLUG,p_pin:pin,p_itens:[{id:a.id,nome:a.nome,obs:a.obs}]});
+      else if(a.t==='del')await rpc('lista_remover',{p_lista:SLUG,p_pin:pin,p_id:a.id});
+      else if(a.t==='edit')await rpc('lista_editar',{p_lista:SLUG,p_pin:pin,p_id:a.id,p_nome:a.nome,p_obs:a.obs});
+      if(res&&res.ja_entrou)toast('⚠ '+res.nome+' já tinha entrado às '+hhmm(res.entrou_em)+' por outro celular');
+      queue.shift(); save();
+    }
+    const j=await rpc('lista_listar',{p_lista:SLUG,p_pin:pin});
+    cfg=j.festa||{}; guests=applyQueue(j.convidados||[]); decorate(); loaded=true; save();
+    setNet(true); applyCfg(); render();
+  }catch(e){
+    if(e.pin){logout('PIN incorreto ou trocado. Digite de novo.')}
+    else setNet(false);
+  }finally{syncing=false; if(queue.length&&online)setTimeout(sync,300)}
+}
+function act(a){queue.push(a);save();sync()}
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)));
+
+/* ---------- tela ---------- */
+function render(){
+  const tot=guests.length, nin=guests.filter(g=>g.entrou).length;
+  $('nTot').textContent=loaded?tot:'–'; $('nIn').textContent=loaded?nin:'–'; $('nOut').textContent=loaded?tot-nin:'–';
+  $('prog').style.width=tot?(nin/tot*100)+'%':'0';
+  if(!loaded)return;
+  const toks=norm($('q').value).split(' ').filter(Boolean);
+  const count={}; guests.forEach(g=>{count[g.k]=(count[g.k]||0)+1});
+  let rows=guests.filter(g=>(filter==='all'||(filter==='in')===!!g.entrou)&&toks.every(t=>g.k.includes(t)));
+  rows.sort((a,b)=>a.k.localeCompare(b.k)||String(a.obs).localeCompare(String(b.obs)));
+  if(!tot){$('list').innerHTML='<div class="empty"><b>Lista vazia</b>Toque em “Colar nomes” para trazer a lista.</div>';return}
+  if(!rows.length){$('list').innerHTML='<div class="empty"><b>Não está na lista</b>'+(toks.length?'Tente só o primeiro nome ou o sobrenome.':'Nada neste filtro.')+'</div>';return}
+  $('list').innerHTML=rows.map(g=>{
+    const dup=count[g.k]>1?' · <span class="dup">nome repetido</span>':'';
+    const obs=g.obs?' · '+esc(g.obs):'';
+    const pend=g.pend?' · <span class="pend">não enviado</span>':'';
+    return g.entrou
+      ?`<div class="row in"><div class="nm">${esc(g.nome)}<span class="meta">Entrou às ${hhmm(g.entrou_em)}${obs}${dup}${pend}</span></div><button class="stamp" data-id="${esc(g.id)}" data-a="info">JÁ ENTROU</button></div>`
+      :`<div class="row"><div class="nm">${esc(g.nome)}<span class="meta">Ainda não entrou${obs}${dup}${pend}</span></div><button class="go" data-id="${esc(g.id)}" data-a="in">ENTRADA</button></div>`;
+  }).join('');
+}
+function applyCfg(){$('title').firstChild.textContent=cfg.nome||'Lista de convidados';$('sub').textContent=cfg.sub||'';document.title=(cfg.nome||'Lista de convidados')}
+function toast(msg,undo){
+  $('tMsg').textContent=msg; undoFn=undo||null; $('tUndo').style.display=undo?'':'none';
+  $('toast').classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:4000);
+}
+function open(id){$(id).classList.add('on')}
+function close(){document.querySelectorAll('.sheet.on').forEach(s=>s.classList.remove('on'))}
+
+function setEntrada(id,entrou){
+  const g=guests.find(x=>x.id===id); if(!g)return;
+  const quando=new Date().toISOString();
+  g.entrou=entrou; g.entrou_em=entrou?quando:null; g.pend=true; render();
+  act({t:'entrada',id,entrou,quando});
+}
+let confId=null;
+function checkIn(id){
+  const g=guests.find(x=>x.id===id); if(!g||g.entrou)return;
+  confId=id; $('cfNome').value=g.nome; $('cfObs').value=g.obs||''; open('shConf');
+}
+function saveConfEdits(){
+  const g=guests.find(x=>x.id===confId); if(!g)return null;
+  const nome=$('cfNome').value.replace(/\s+/g,' ').trim().slice(0,80), obs=$('cfObs').value.trim().slice(0,100);
+  if(nome.length<2){$('cfNome').focus();return null}
+  if(nome!==g.nome||obs!==(g.obs||'')){g.nome=nome;g.obs=obs;g.k=norm(nome);g.pend=true;act({t:'edit',id:g.id,nome,obs})}
+  return g;
+}
+function doCheckIn(id){
+  const g=guests.find(x=>x.id===id); if(!g||g.entrou)return;
+  setEntrada(id,true);
+  toast('✔ '+g.nome+' entrou',()=>{setEntrada(id,false);toast('Entrada desfeita')});
+}
+function showRow(id){
+  const g=guests.find(x=>x.id===id); if(!g)return;
+  $('hRow').textContent=g.nome; $('rwNome').value=g.nome; $('rwObs').value=g.obs||'';
+  $('bRwSave').onclick=()=>{
+    const nome=$('rwNome').value.replace(/\s+/g,' ').trim().slice(0,80), obs=$('rwObs').value.trim().slice(0,100);
+    if(nome.length<2){$('rwNome').focus();return}
+    close(); if(nome===g.nome&&obs===(g.obs||''))return;
+    g.nome=nome;g.obs=obs;g.k=norm(nome);g.pend=true;render();act({t:'edit',id:g.id,nome,obs});toast('Salvo: '+nome);
+  };
+  $('pRow').textContent=g.entrou?`Já deu entrada às ${hhmm(g.entrou_em)}. Se alguém chegar dizendo ser esta pessoa, a pulseira já foi retirada.`:'Ainda não entrou.';
+  $('aRow').innerHTML=(g.entrou?'<button class="btn" data-r="undo">Desfazer entrada</button>':'')+'<button class="btn" data-r="del">Remover da lista</button><button class="btn" data-r="ok">Fechar</button>';
+  $('aRow').onclick=e=>{
+    const r=e.target.dataset.r; if(!r)return;
+    if(r==='undo'){close();setEntrada(id,false);toast('Entrada desfeita')}
+    else if(r==='edit'){close();editId=id;$('edNome').value=g.nome;$('edObs').value=g.obs||'';open('shEdit');setTimeout(()=>$('edObs').focus(),50)}
+    else if(r==='del'){
+      if(e.target.dataset.sure){close();guests=guests.filter(x=>x.id!==id);render();act({t:'del',id});toast(g.nome+' removido')}
+      else{e.target.dataset.sure=1;e.target.textContent='Toque de novo para remover';e.target.classList.add('red')}
+    }else close();
+  };
+  open('shRow');
+}
+
+/* ---------- importar lista colada ---------- */
+const TS=/^\[?\d{1,2}\/\d{1,2}\/\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*-?\s*/;
+const JUNK=/(m[ií]dia oculta|mensagem apagada|media omitted|criptografia|end-to-end|criou o grupo|adicionou|entrou usando|removeu|mudou|<anexado|\.(jpg|jpeg|png|pdf|opus|webp)\b|https?:\/\/|^lista\b)/i;
+let parsed=[];
+function limpa(s0){
+  let s=String(s0||'').replace(/[\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069]/g,'').trim(), obs='';
+  if(!s)return null;
+  s=s.replace(/^\s*(\d+\s*[.)\-–:]|[-•*·])\s*/,'').replace(RX_EMO,'');
+  const free=/\(?\s*(free|cortesia|vip)\s*\)?/i; if(free.test(s)){obs='Free';s=s.replace(free,' ')}
+  const val=s.match(/(?:r\$\s*)?(\d{2,3})\s*\$|r\$\s*(\d{2,3})/i); if(val){obs='Pagou R$ '+(val[1]||val[2]);s=s.replace(val[0],' ')}
+  s=s.replace(/\s*[-–(]?\s*(pago|paga|ok|pix|confirmado|confirmada)\s*\)?\s*$/i,'').replace(/[*_~()]/g,'').replace(/\s+/g,' ').trim();
+  if(s.length<2||s.length>60||/\d{4,}/.test(s)||!RX_LET.test(s))return null;
+  const nome=titleCase(s);
+  return {nome,k:norm(nome),obs};
+}
+function juntar(itens){
+  const out=[], seen=new Set(guests.map(g=>g.k));
+  itens.forEach(it=>{
+    if(!it)return;
+    let n=1; out.forEach(o=>{if(o.k===it.k)n++});
+    out.push({...it,old:seen.has(it.k)&&n===1});
+  });
+  return out;
+}
+function parse(text){
+  const itens=[];
+  text.split(/\r?\n/).forEach(raw=>{
+    let s=raw.trim(); if(!s)return;
+    if(TS.test(s)){s=s.replace(TS,''); const c=s.indexOf(': '); if(c<0)return; s=s.slice(c+2);}
+    if(JUNK.test(s))return;
+    itens.push(limpa(s));
+  });
+  return juntar(itens);
+}
+/* tabela do Excel ou CSV: acha a coluna de nomes e, se tiver, a de observação */
+function deTabela(rows){
+  rows=rows.filter(r=>r&&r.some(c=>String(c||'').trim()));
+  if(!rows.length)return [];
+  let h=-1,cn=-1,co=-1;
+  for(let i=0;i<Math.min(3,rows.length)&&h<0;i++){
+    rows[i].forEach((c,j)=>{const t=norm(c);if(cn<0&&/^nome/.test(t)){cn=j;h=i}});
+    if(h>=0)rows[h].forEach((c,j)=>{const t=norm(c);if(j!==cn&&co<0&&/(obs|observa|tipo|pagament|valor|situa|categoria)/.test(t))co=j});
+  }
+  if(cn<0){
+    const w=Math.max(...rows.map(r=>r.length)); let best=-1;
+    for(let j=0;j<w;j++){const n=rows.filter(r=>{const t=String(r[j]||'');return RX_LET.test(t)&&!/\d{4,}/.test(t)}).length;if(n>best){best=n;cn=j}}
+  }
+  const itens=[];
+  rows.slice(h+1).forEach(r=>{
+    const it=limpa(r[cn]); if(!it)return;
+    const o=co>=0?String(r[co]||'').trim():''; if(o)it.obs=(it.obs?it.obs+' · ':'')+o.slice(0,60);
+    itens.push(it);
+  });
+  return juntar(itens);
+}
+function csvRows(text){
+  const sep=(text.split('\n')[0].match(/;/g)||[]).length>(text.split('\n')[0].match(/,/g)||[]).length?';':',';
+  return text.split(/\r?\n/).map(l=>{const out=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q}else if(ch===sep&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(x=>x.trim())});
+}
+/* abre .xlsx e .docx sem biblioteca: os dois são ZIP com XML dentro */
+async function unzip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf); let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65600);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('zip');
+  const tot=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const files={};
+  for(let k=0;k<tot;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const met=dv.getUint16(p+10,true), cs=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const nome=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+    files[nome]={met,cs,off}; p+=46+nl+xl+cl;
+  }
+  return async nome=>{
+    const f=files[nome]; if(!f)return null;
+    const ln=dv.getUint16(f.off+26,true), lx=dv.getUint16(f.off+28,true), ini=f.off+30+ln+lx;
+    const data=u8.subarray(ini,ini+f.cs);
+    if(f.met===0)return new TextDecoder().decode(data);
+    if(!('DecompressionStream' in window))throw new Error('navegador');
+    const ab=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return new TextDecoder().decode(ab);
+  };
+}
+const xml=t=>new DOMParser().parseFromString(t,'application/xml');
+async function lerXlsx(buf){
+  const get=await unzip(buf);
+  const ss=[]; const sst=await get('xl/sharedStrings.xml');
+  if(sst)Array.from(xml(sst).getElementsByTagName('si')).forEach(si=>ss.push(Array.from(si.getElementsByTagName('t')).map(t=>t.textContent).join('')));
+  let alvo='xl/worksheets/sheet1.xml';
+  try{
+    const wb=xml(await get('xl/workbook.xml')), rels=xml(await get('xl/_rels/workbook.xml.rels'));
+    const sh=wb.getElementsByTagName('sheet')[0], rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const rel=Array.from(rels.getElementsByTagName('Relationship')).find(r=>r.getAttribute('Id')===rid);
+    if(rel){let t=rel.getAttribute('Target');alvo=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}
+  }catch(e){}
+  const sx=await get(alvo); if(!sx)throw new Error('planilha');
+  const col=r=>{let n=0;for(const ch of r.replace(/\d+/g,''))n=n*26+(ch.charCodeAt(0)-64);return n-1};
+  return Array.from(xml(sx).getElementsByTagName('row')).map(row=>{
+    const out=[];
+    Array.from(row.getElementsByTagName('c')).forEach(c=>{
+      const t=c.getAttribute('t'), v=c.getElementsByTagName('v')[0];
+      let val='';
+      if(t==='s')val=ss[+(v&&v.textContent)]||'';
+      else if(t==='inlineStr')val=Array.from(c.getElementsByTagName('t')).map(x=>x.textContent).join('');
+      else val=v?v.textContent:'';
+      out[col(c.getAttribute('r')||'A')]=val;
+    });
+    return out;
+  });
+}
+async function lerDocx(buf){
+  const get=await unzip(buf), d=await get('word/document.xml'); if(!d)throw new Error('word');
+  return Array.from(xml(d).getElementsByTagName('w:p')).map(p=>Array.from(p.getElementsByTagName('w:t')).map(t=>t.textContent).join('')).join('\n');
+}
+async function lerArquivo(f){
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  $('arqMsg').textContent='Lendo '+f.name+'…';
+  try{
+    if(ext==='xlsx')parsed=deTabela(await lerXlsx(await f.arrayBuffer()));
+    else if(ext==='docx')parsed=parse(await lerDocx(await f.arrayBuffer()));
+    else if(ext==='csv')parsed=deTabela(csvRows(await f.text()));
+    else if(ext==='txt')parsed=parse(await f.text());
+    else{$('arqMsg').textContent='Esse tipo de arquivo não dá. Salve como Excel .xlsx, Word .docx ou texto.';return}
+    $('arqMsg').textContent=f.name;
+    showPrev();
+  }catch(e){
+    $('arqMsg').textContent=e.message==='navegador'?'Este navegador é antigo para abrir arquivos. Atualize o navegador ou cole os nomes.':
+      (ext==='xlsx'||ext==='docx'?'Não consegui abrir. Se for .xls ou .doc antigo, salve de novo como .xlsx ou .docx.':'Não consegui ler esse arquivo.');
+  }
+}
+function showPrev(){
+  const novos=parsed.filter(p=>!p.old);
+  $('prev').innerHTML=!parsed.length?'<p class="note">Nenhum nome encontrado nesse texto.</p>':
+   `<p class="note">${novos.length} nome(s) novo(s)${parsed.length-novos.length?` · ${parsed.length-novos.length} já estão na lista e ficam de fora (riscados)`:''}. Toque no × para tirar o que não for nome.</p>
+    <div class="chips">${parsed.map((p,i)=>`<span class="chip${p.old?' old':''}">${esc(p.nome)}${p.obs?' · '+esc(p.obs):''}<button data-i="${i}" aria-label="Tirar">×</button></span>`).join('')}</div>
+    <div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn red" id="bGo" ${novos.length?'':'disabled'}>Adicionar ${novos.length} à lista</button></div>`;
+}
+function importAll(){
+  const novos=parsed.filter(p=>!p.old); if(!novos.length)return;
+  novos.forEach(p=>{const id=uid();guests.push({id,nome:p.nome,obs:p.obs,entrou:false,entrou_em:null,pend:true,k:p.k});queue.push({t:'add',id,nome:p.nome,obs:p.obs})});
+  save();sync();close();$('paste').value='';$('prev').innerHTML='';parsed=[];render();toast(novos.length+' nomes adicionados');
+}
+
+/* ---------- voz ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
+if(!SR)$('mic').style.display='none';
+$('mic').onclick=()=>{
+  if(rec){try{rec.stop()}catch(e){}return}
+  try{
+    rec=new SR(); rec.lang='pt-BR'; rec.interimResults=true; rec.maxAlternatives=1;
+    rec.onresult=e=>{$('q').value=Array.from(e.results).map(r=>r[0].transcript).join(' ').replace(/[.,!?]/g,'').trim();render()};
+    rec.onerror=e=>toast(e.error==='no-speech'?'Não ouvi nada. Toque no 🎤 e fale o nome.':'Microfone indisponível. Use o microfone do teclado.');
+    rec.onend=()=>{rec=null;$('mic').classList.remove('rec')};
+    $('mic').classList.add('rec'); $('q').value=''; render(); rec.start();
+  }catch(e){rec=null;$('mic').classList.remove('rec');toast('Microfone indisponível. Use o microfone do teclado.')}
+};
+
+/* ---------- login ---------- */
+function logout(msg){pin='';LS.set('pin','');$('login').style.display='flex';$('loginErr').textContent=msg||'';$('pinIn').value=''}
+let criarPin=false;
+async function prepLogin(){
+  if(!SLUG){$('lgP').textContent='Link incompleto. Abra o link que você recebeu.';$('pinIn').hidden=true;$('bPin').hidden=true;return}
+  try{
+    const i=await rpc('lista_info',{p_lista:SLUG});
+    if(!i){$('lgP').textContent='Lista não encontrada. Confira o link.';$('pinIn').hidden=true;$('bPin').hidden=true;return}
+    $('lgT').textContent=i.nome||'Lista de convidados';
+    criarPin=!i.tem_pin;
+    if(criarPin){$('lgP').textContent='Primeiro acesso: crie um PIN para a sua lista, com pelo menos 4 números. Quem for ajudar na entrada usa o mesmo PIN.';$('pinIn').placeholder='Novo PIN';$('pinIn2').hidden=false;$('bPin').textContent='Criar PIN e entrar'}
+  }catch(e){}
+}
+async function entrar(p){
+  const j=await rpc('lista_listar',{p_lista:SLUG,p_pin:p});
+  pin=p;LS.set('pin',p);cfg=j.festa||{};guests=applyQueue(j.convidados||[]);decorate();loaded=true;save();
+  $('login').style.display='none';setNet(true);applyCfg();render();
+}
+$('bPin').onclick=async()=>{
+  const p=$('pinIn').value.trim(); if(!p)return;
+  if(criarPin){
+    if(!/^\d{4,}$/.test(p)){$('loginErr').textContent='Use pelo menos 4 números.';return}
+    if(p!==$('pinIn2').value.trim()){$('loginErr').textContent='Os dois PINs não estão iguais.';return}
+  }
+  $('bPin').disabled=true;$('loginErr').textContent='Conferindo…';
+  try{
+    if(criarPin){await rpc('lista_definir_pin',{p_lista:SLUG,p_pin:p});criarPin=false}
+    await entrar(p);
+  }catch(e){$('loginErr').textContent=e.pin?'PIN errado.':(e.message&&/PIN/.test(e.message)?e.message:'Sem internet. Para entrar a primeira vez precisa de internet.')}
+  finally{$('bPin').disabled=false}
+};
+$('pinIn2').addEventListener('keydown',e=>{if(e.key==='Enter')$('bPin').click()});
+$('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('bPin').click()});
+
+/* ---------- eventos ---------- */
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;b.dataset.a==='in'?checkIn(b.dataset.id):showRow(b.dataset.id)});
+$('q').addEventListener('input',render);
+$('clr').onclick=()=>{$('q').value='';render();$('q').focus()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.hasAttribute('data-close'))close()}));
+$('tUndo').onclick=()=>{$('toast').classList.remove('on');const f=undoFn;undoFn=null;f&&f()};
+$('bImp').onclick=()=>{open('shImp');setTimeout(()=>$('paste').focus(),50)};
+$('bParse').onclick=()=>{parsed=parse($('paste').value);showPrev()};
+$('bArq').onclick=()=>$('arq').click();
+$('arq').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)lerArquivo(f)};
+$('bCsv').onclick=()=>{
+  const linhas=[['Nome','Observação','Entrou','Hora da entrada']].concat(guests.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(g=>[g.nome,g.obs||'',g.entrou?'Sim':'Não',g.entrou?hhmm(g.entrou_em):'']));
+  const csv='\uFEFF'+linhas.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=(cfg.nome||'Lista de convidados').replace(/[^\w À-ÿ-]/g,'')+'.csv';document.body.appendChild(a);a.click();a.remove();
+};
+$('bNovoPin').onclick=async()=>{
+  const n=$('novoPin').value.trim(); if(!/^\d{4,}$/.test(n)){toast('O PIN novo precisa ter pelo menos 4 números.');return}
+  try{await rpc('lista_trocar_pin',{p_lista:SLUG,p_pin:pin,p_novo:n});pin=n;LS.set('pin',n);$('novoPin').value='';close();toast('PIN trocado. Avise quem usa a lista.')}catch(e){toast('Precisa de internet para trocar o PIN.')}
+};
+$('prev').addEventListener('click',e=>{const i=e.target.dataset.i;if(i!==undefined){parsed.splice(+i,1);showPrev()}else if(e.target.id==='bGo')importAll()});
+$('bAdd').onclick=()=>{$('newName').value='';$('newObs').value='';open('shAdd');setTimeout(()=>$('newName').focus(),50)};
+$('bSave').onclick=()=>{
+  const nome=titleCase($('newName').value.replace(/\s+/g,' ').trim()); if(nome.length<2){$('newName').focus();return}
+  const obs=$('newObs').value.trim().slice(0,80), id=uid(), dup=guests.some(g=>g.k===norm(nome));
+  guests.push({id,nome,obs,entrou:false,entrou_em:null,pend:true,k:norm(nome)});render();close();
+  act({t:'add',id,nome,obs});toast(dup?nome+' adicionado (já havia alguém com esse nome)':nome+' adicionado');
+};
+$('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('bSave').click()});
+$('bCfg').onclick=()=>{$('cfgNome').value=cfg.nome||'';$('cfgSub').value=cfg.sub||'';$('bWipe').textContent='Apagar todos os nomes…';delete $('bWipe').dataset.sure;$('bWipe').classList.remove('red');open('shCfg')};
+$('bCfgSave').onclick=async()=>{
+  const d={p_lista:SLUG,p_pin:pin,p_nome:$('cfgNome').value.trim().slice(0,60),p_sub:$('cfgSub').value.trim().slice(0,100)};
+  try{await rpc('lista_config',d);cfg={nome:d.p_nome,sub:d.p_sub};applyCfg();save();close();toast('Salvo')}catch(e){toast('Precisa de internet para salvar isso.')}
+};
+$('bWipe').onclick=async e=>{
+  const b=e.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar: apagar '+guests.length+' nomes';b.classList.add('red');return}
+  try{await rpc('lista_apagar_tudo',{p_lista:SLUG,p_pin:pin});guests=[];queue=[];save();render();close();toast('Lista apagada')}catch(err){toast('Precisa de internet para apagar a lista.')}
+};
+$('bCfOk').onclick=()=>{const g=saveConfEdits();if(!g)return;close();doCheckIn(g.id)};
+$('bCfSave').onclick=()=>{const g=saveConfEdits();if(!g)return;close();render();toast('Salvo: '+g.nome)};
+let editId=null;
+$('bEdSave').onclick=()=>{
+  const g=guests.find(x=>x.id===editId); if(!g){close();return}
+  const nome=$('edNome').value.replace(/\s+/g,' ').trim().slice(0,80), obs=$('edObs').value.trim().slice(0,100);
+  if(nome.length<2){$('edNome').focus();return}
+  g.nome=nome;g.obs=obs;g.k=norm(nome);g.pend=true;close();render();
+  act({t:'edit',id:editId,nome,obs});toast('Salvo: '+nome);
+};
+$('bOut').onclick=()=>{close();logout('')};
+window.addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+
+
+/* ---------- leitor de convite: USB, câmera e busca ---------- */
+let actx=null;
+function bip(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=ok?'sine':'square';o.frequency.value=ok?1320:220;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.15:.45))}catch(e){}try{navigator.vibrate&&navigator.vibrate(ok?80:[200,80,200])}catch(e){}}
+let resT=null;
+function resultado(tipo,ic,t,n,s){const r=$('res');r.className='res on '+tipo;$('rIc').textContent=ic;$('rT').textContent=t;$('rN').textContent=n||'';$('rS').textContent=s||'';bip(tipo==='ok');clearTimeout(resT);resT=setTimeout(()=>{r.className='res';const i=$('scIn');if($('shScan').classList.contains('on'))i.focus()},tipo==='ok'?1800:3200)}
+$('res').onclick=()=>{clearTimeout(resT);$('res').className='res';if($('shScan').classList.contains('on'))$('scIn').focus()};
+const normCod=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+let ultimoCod='',ultimoEm=0;
+function lerCodigo(raw){
+  const c=normCod(raw); if(c.length<6)return false;
+  if(c===ultimoCod&&Date.now()-ultimoEm<4000)return true; ultimoCod=c;ultimoEm=Date.now();
+  const g=guests.find(x=>normCod(x.codigo)===c);
+  if(!g){resultado('bad','✕','Convite não encontrado',c,'Confira se é desta festa. A lista deste aparelho foi atualizada '+(online?'agora':'antes de cair a internet')+'.');return true}
+  if(g.entrou){resultado('warn','!','Já entrou',g.nome,'Entrada às '+hhmm(g.entrou_em)+(g.pend?' neste aparelho':''));return true}
+  setEntrada(g.id,true);resultado('ok','✓','Entrada liberada',g.nome,g.obs||'');return true;
+}
+$('scIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const v=$('scIn').value;$('scIn').value='';if(v.trim()&&!lerCodigo(v))resultado('bad','✕','Código inválido',v.trim(),'')}});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const v=$('q').value;if(guests.some(x=>x.codigo&&normCod(x.codigo)===normCod(v))){e.preventDefault();$('q').value='';render();lerCodigo(v)}}});
+// leitor USB com nenhum campo selecionado: junta as teclas rápidas e lê no Enter
+let kbuf='',klast=0;
+document.addEventListener('keydown',e=>{
+  return; const t=e.target; if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
+  if(e.key==='Enter'){if(kbuf.length>=6){e.preventDefault();lerCodigo(kbuf)}kbuf='';return}
+  if(e.key.length===1){const now=Date.now();if(now-klast>80)kbuf='';kbuf+=e.key;klast=now}
+});
+let stream=null,camOn=false,det=null,cv=null;
+function pararCam(){camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('cam').hidden=true;$('bCam').textContent='📷 Usar câmera'}
+function carregaJsQR(){return window.jsQR?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/jsQR.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function ligarCam(){
+  if(camOn){pararCam();return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+    const v=$('vid');v.srcObject=stream;await v.play();$('cam').hidden=false;camOn=true;$('bCam').textContent='Desligar câmera';
+    if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
+    if(!det)await carregaJsQR();
+    cv=cv||document.createElement('canvas');const ctx=cv.getContext('2d',{willReadFrequently:true});
+    const loop=async()=>{
+      if(!camOn)return;
+      if(v.readyState>=2&&!$('res').classList.contains('on')){
+        try{
+          let txt=null;
+          if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
+          else{const w=Math.min(640,v.videoWidth),hh=Math.round(v.videoHeight*w/v.videoWidth);cv.width=w;cv.height=hh;ctx.drawImage(v,0,0,w,hh);const d=ctx.getImageData(0,0,w,hh);const q=jsQR(d.data,w,hh,{inversionAttempts:'dontInvert'});if(q)txt=q.data}
+          if(txt)lerCodigo(txt);
+        }catch(e){}
+      }
+      setTimeout(()=>requestAnimationFrame(loop),120);
+    };loop();
+  }catch(e){pararCam();toast('Não consegui abrir a câmera. Confira a permissão do navegador.')}
+}
+$('bCam').onclick=ligarCam;
+$('bScan').onclick=()=>{open('shScan');setTimeout(()=>$('scIn').focus(),60)};
+document.getElementById('shScan').addEventListener('click',e=>{if(e.target.id==='shScan'||e.target.hasAttribute('data-close'))pararCam()});
+
+/* ---------- início ---------- */
+decorate(); applyCfg(); render(); setNet(navigator.onLine);
+if(pin){$('login').style.display='none';sync()}else prepLogin();
+setInterval(()=>{if(!document.hidden)sync()},4000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
